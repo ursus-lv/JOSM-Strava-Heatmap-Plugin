@@ -1,3 +1,4 @@
+// License: GPL. For details, see LICENSE file.
 package org.openstreetmap.josm.plugins.stravaheatmap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -67,10 +68,10 @@ class BrowserLoginTest {
             requests.add(path);
         }
         if ("/login".equals(path)) {
-            // Sign in at once, and go to the dashboard like Strava may do
-            exchange.getResponseHeaders().add("Set-Cookie", "session=1; Path=/; HttpOnly; Max-Age=3600");
+            // Sign in at once with a cookie that ends with the browser session, and go to the dashboard like Strava may do
+            exchange.getResponseHeaders().add("Set-Cookie", "_strava4_session=1; Path=/; HttpOnly");
             body = "<html><script>location.href = '/dashboard'</script></html>";
-        } else if ("/maps".equals(path) && cookie.contains("session=1")) {
+        } else if ("/maps".equals(path) && cookie.contains("_strava4_session=1")) {
             for (String value : HeatmapCookiesTest.HEADER.split(";")) {
                 exchange.getResponseHeaders().add("Set-Cookie", value + "; Path=/; HttpOnly; Max-Age=3600");
             }

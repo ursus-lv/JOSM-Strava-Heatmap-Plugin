@@ -65,3 +65,9 @@ sign in again after that.
 
 To install a local build, copy `build/dist/stravaheatmap.jar` to the `plugins` folder of the JOSM user data directory and
 enable **stravaheatmap** in the plugin preferences.
+
+## License
+
+GPL v2 or later, see [LICENSE](LICENSE).
+
+This plugin is not affiliated with Strava.

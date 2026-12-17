@@ -1,3 +1,4 @@
+// License: GPL. For details, see LICENSE file.
 package org.openstreetmap.josm.plugins.stravaheatmap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

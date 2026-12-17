@@ -1,3 +1,4 @@
+// License: GPL. For details, see LICENSE file.
 package org.openstreetmap.josm.plugins.stravaheatmap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -25,16 +26,6 @@ class HeatmapCookiesTest {
         String link = "tms[3,15]:https://content-a.strava.com/identified/globalheat/all/hot/{zoom}/{x}/{y}.png"
                 + "{header(cookie," + HEADER + ")}";
         assertEquals(HEADER, HeatmapCookies.parse(link).orElseThrow().toHeader());
-    }
-
-    @Test
-    void testJson() {
-        StringBuilder json = new StringBuilder("[{\"name\": \"_strava4_session\", \"value\": \"secret\"}");
-        for (String cookie : HEADER.split(";")) {
-            String[] parts = cookie.split("=");
-            json.append(",\n{\"name\": \"").append(parts[0]).append("\", \"value\": \"").append(parts[1]).append("\"}");
-        }
-        assertEquals(HEADER, HeatmapCookies.parse(json.append(']').toString()).orElseThrow().toHeader());
     }
 
     @Test

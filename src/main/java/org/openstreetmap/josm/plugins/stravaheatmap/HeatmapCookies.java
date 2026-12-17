@@ -1,3 +1,4 @@
+// License: GPL. For details, see LICENSE file.
 package org.openstreetmap.josm.plugins.stravaheatmap;
 
 import java.time.Instant;
@@ -51,7 +52,7 @@ public final class HeatmapCookies {
     }
 
     /**
-     * Finds the heatmap cookies in text: a Cookie header, a TMS link or a JSON export of a browser extension.
+     * Finds the heatmap cookies in text: a Cookie header or a TMS link.
      * @param text the text
      * @return the heatmap cookies, or empty if one is missing
      */
@@ -62,14 +63,8 @@ public final class HeatmapCookies {
         for (String name : names) {
             String quoted = Pattern.quote(name);
             Matcher header = Pattern.compile("(?<![\\w-])" + quoted + "=(" + VALUE + ")").matcher(text);
-            Matcher json = Pattern.compile("\\{[^{}]*\"name\"\\s*:\\s*\"" + quoted + "\"[^{}]*\\}").matcher(text);
             if (header.find()) {
                 found.put(name, header.group(1));
-            } else if (json.find()) {
-                Matcher value = Pattern.compile("\"value\"\\s*:\\s*\"([^\"]+)\"").matcher(json.group());
-                if (value.find()) {
-                    found.put(name, value.group(1));
-                }
             }
         }
         return from(found);

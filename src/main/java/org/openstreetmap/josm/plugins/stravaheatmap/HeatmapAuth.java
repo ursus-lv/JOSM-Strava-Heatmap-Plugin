@@ -1,3 +1,4 @@
+// License: GPL. For details, see LICENSE file.
 package org.openstreetmap.josm.plugins.stravaheatmap;
 
 import java.io.IOException;
@@ -51,7 +52,11 @@ final class HeatmapAuth {
      * @throws IOException if there is no answer, e.g. without internet connection
      */
     static boolean isAccepted(HeatmapCookies cookies) throws IOException {
-        HttpClient client = HttpClient.create(URI.create(HeatmapLink.SAMPLE_TILE).toURL());
+        return isAccepted(cookies, HeatmapLink.SAMPLE_TILE);
+    }
+
+    static boolean isAccepted(HeatmapCookies cookies, String tile) throws IOException {
+        HttpClient client = HttpClient.create(URI.create(tile).toURL());
         client.useCache(false);
         client.setHeader("Cookie", cookies.toHeader());
         try {
