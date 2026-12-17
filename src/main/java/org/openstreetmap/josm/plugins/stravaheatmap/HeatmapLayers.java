@@ -17,22 +17,61 @@ import org.openstreetmap.josm.plugins.stravaheatmap.HeatmapLink.Sport;
  */
 final class HeatmapLayers {
 
+    /** {@code true} while this class adds layers, only used in the event dispatch thread */
+    private static boolean updating;
+
     private HeatmapLayers() {
         // Hide default constructor
     }
 
+    static boolean isUpdating() {
+        return updating;
+    }
+
     /**
-     * Puts new cookies in all heatmap entries and open layers, and shows the requested heatmap.
+     * Shows a heatmap, and puts the cookies in all heatmap entries and open layers.
      * Must be called in the event dispatch thread.
      * @param sport sport to show
      * @param color color to show
-     * @param cookies new cookies
+     * @param cookies working cookies
      */
-    static void apply(Sport sport, Color color, HeatmapCookies cookies) {
-        ImageryInfo entry = updateEntries(sport, color, cookies);
-        MainApplication.getMenu().imageryMenu.refreshImageryMenu();
-        if (!updateOpenLayers(entry, cookies)) {
-            MainApplication.getLayerManager().addLayer(ImageryLayer.create(entry));
+    static void show(Sport sport, Color color, HeatmapCookies cookies) {
+        updating = true;
+        try {
+            ImageryInfo entry = updateEntries(sport, color, cookies);
+            MainApplication.getMenu().imageryMenu.refreshImageryMenu();
+            updateOpenLayers(cookies);
+            if (MainApplication.getLayerManager().getLayersOfType(ImageryLayer.class).stream()
+                    .noneMatch(l -> isSameTiles(l.getInfo(), entry))) {
+                MainApplication.getLayerManager().addLayer(ImageryLayer.create(entry));
+            }
+        } finally {
+            updating = false;
+        }
+    }
+
+    /**
+     * Puts new cookies in all heatmap entries and open layers.
+     * Must be called in the event dispatch thread.
+     * @param cookies working cookies
+     */
+    static void renew(HeatmapCookies cookies) {
+        updating = true;
+        try {
+            updateCookies(cookies);
+            ImageryLayerInfo.instance.save();
+            MainApplication.getMenu().imageryMenu.refreshImageryMenu();
+            updateOpenLayers(cookies);
+        } finally {
+            updating = false;
+        }
+    }
+
+    private static void updateCookies(HeatmapCookies cookies) {
+        for (ImageryInfo info : ImageryLayerInfo.instance.getLayers()) {
+            if (HeatmapLink.isHeatmap(info.getExtendedUrl())) {
+                info.setExtendedUrl(HeatmapLink.withCookies(info.getExtendedUrl(), cookies));
+            }
         }
     }
 
@@ -45,17 +84,10 @@ final class HeatmapLayers {
      */
     static ImageryInfo updateEntries(Sport sport, Color color, HeatmapCookies cookies) {
         ImageryInfo wanted = new ImageryInfo(HeatmapLink.name(sport, color), HeatmapLink.build(sport, color, cookies));
-        ImageryInfo result = null;
-        for (ImageryInfo info : ImageryLayerInfo.instance.getLayers()) {
-            if (HeatmapLink.isHeatmap(info.getExtendedUrl())) {
-                info.setExtendedUrl(HeatmapLink.withCookies(info.getExtendedUrl(), cookies));
-                if (result == null && isSameTiles(info, wanted)) {
-                    result = info;
-                }
-            }
-        }
-        if (result == null) {
-            result = wanted;
+        updateCookies(cookies);
+        ImageryInfo result = ImageryLayerInfo.instance.getLayers().stream()
+                .filter(info -> isSameTiles(info, wanted)).findFirst().orElse(wanted);
+        if (result == wanted) {
             ImageryLayerInfo.instance.add(result);
         }
         ImageryLayerInfo.instance.save();
@@ -67,21 +99,17 @@ final class HeatmapLayers {
         return HeatmapLink.withoutCookies(a.getUrl()).equals(HeatmapLink.withoutCookies(b.getUrl()));
     }
 
-    /**
-     * A layer reads its URL only when it is created, so open layers are replaced.
-     * @return {@code true} if one of them shows the wanted heatmap
-     */
-    private static boolean updateOpenLayers(ImageryInfo wanted, HeatmapCookies cookies) {
+    /** A layer reads its URL only when it is created, so open layers with other cookies are replaced. */
+    private static void updateOpenLayers(HeatmapCookies cookies) {
         MainLayerManager manager = MainApplication.getLayerManager();
-        boolean found = false;
         List<ImageryLayer> layers = new ArrayList<>(manager.getLayersOfType(ImageryLayer.class));
         for (ImageryLayer old : layers) {
-            if (!HeatmapLink.isHeatmap(old.getInfo().getExtendedUrl())) {
+            ImageryInfo info = new ImageryInfo(old.getInfo());
+            String url = info.getExtendedUrl();
+            if (!HeatmapLink.isHeatmap(url) || HeatmapLink.withCookies(url, cookies).equals(url)) {
                 continue;
             }
-            found |= isSameTiles(old.getInfo(), wanted);
-            ImageryInfo info = new ImageryInfo(old.getInfo());
-            info.setExtendedUrl(HeatmapLink.withCookies(info.getExtendedUrl(), cookies));
+            info.setExtendedUrl(HeatmapLink.withCookies(url, cookies));
             ImageryLayer replacement = ImageryLayer.create(info);
             manager.addLayer(replacement, false);
             replacement.setName(old.getName());
@@ -93,6 +121,5 @@ final class HeatmapLayers {
             manager.moveLayer(replacement, manager.getLayers().indexOf(old));
             manager.removeLayer(old);
         }
-        return found;
     }
 }

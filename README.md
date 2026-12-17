@@ -9,21 +9,22 @@ It replaces the manual steps of the
 ## Usage
 
 1. Open **Imagery → Strava Heatmap...** and select activities and color.
-2. Press **Sign in with browser**. A browser window opens with the Strava login.
-   Select "remember me", if Strava offers it, to stay signed in for the next time.
-3. Sign in. The window closes by itself and the heatmap layer is added.
+2. Press **Add layer**. The plugin checks with one tile if the stored login still works. If it does, the layer is added.
+3. Otherwise a browser window opens with the Strava login. It has its own storage, separate from your normal browser, so
+   the first time you have to sign in here, also to Google if you use it for Strava. When you are signed in, the window
+   closes by itself and the layer is added.
 
-Strava's heatmap cookies expire, often after about a day. When tiles stop loading, repeat the steps.
-While the Strava login is still valid, no password is needed and the window closes after a few seconds.
-All heatmap entries in the imagery preferences and all open heatmap layers are updated, also those made with the script.
+Strava's heatmap cookies expire after about a day. To renew them, just add a heatmap layer again: either with the steps
+above, or with its entry in the **Imagery** menu. While the browser window is still signed in, it closes after a few
+seconds without asking for a password. All heatmap entries in the imagery preferences and all open heatmap layers are
+updated, also those made with the script.
 
 ### Browsers
 
 Chrome, Edge, Brave, Vivaldi and Chromium are found automatically. For another location, set the path of the program in
 the advanced preference `stravaheatmap.browser.path`.
 
-With Firefox or Safari, use **Paste cookies**. It accepts a `Cookie` header, a TMS link made by the script, or a JSON
-export of a cookie extension.
+Firefox and Safari are not supported.
 
 ## How it works
 
@@ -40,9 +41,10 @@ tms[3,15]:https://content-a.strava.com/identified/globalheat/all/hot/{zoom}/{x}/
 
 ## Privacy
 
-- The link contains only the four cookies for heatmap tiles, not your Strava session cookie. Still, don't share it.
+- The link contains only the four cookies for heatmap tiles, not your Strava session cookie. Still, don't share it. The
+  same cookies are stored in the JOSM preference `stravaheatmap.cookies`.
 - The plugin never sees your password.
-- The separate browser profile keeps your Strava login. It is in the folder `stravaheatmap/browser-profile` of the JOSM
+- The separate browser profile keeps your logins (Strava, and Google if used). It is in the folder `stravaheatmap/browser-profile` of the JOSM
   user data directory. Delete the folder to sign out.
 
 ## Development
@@ -57,6 +59,9 @@ Needs JDK 21. The version number comes from git tags.
 
 `BrowserLoginTest` runs an installed browser without window against a local imitation of the Strava login. It is skipped
 if no browser is found.
+
+`runJosm` keeps its data, including the browser profile, in `build/.josm`. `./gradlew clean` deletes it, so you have to
+sign in again after that.
 
 To install a local build, copy `build/dist/stravaheatmap.jar` to the `plugins` folder of the JOSM user data directory and
 enable **stravaheatmap** in the plugin preferences.

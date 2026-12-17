@@ -12,7 +12,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import org.openstreetmap.josm.data.preferences.EnumProperty;
-import org.openstreetmap.josm.data.preferences.LongProperty;
 import org.openstreetmap.josm.gui.ExtendedDialog;
 import org.openstreetmap.josm.gui.MainApplication;
 import org.openstreetmap.josm.gui.widgets.JosmComboBox;
@@ -21,29 +20,25 @@ import org.openstreetmap.josm.plugins.stravaheatmap.HeatmapLink.Sport;
 import org.openstreetmap.josm.tools.GBC;
 
 /**
- * Lets the user select the heatmap and how to get the cookies.
+ * Lets the user select the heatmap.
  */
 class StravaHeatmapDialog extends ExtendedDialog {
 
-    /** Button numbers, see {@link #getValue()} */
-    static final int SIGN_IN = 1;
-    static final int PASTE = 2;
+    /** Button number, see {@link #getValue()} */
+    static final int ADD = 1;
 
     static final EnumProperty<Sport> SPORT = new EnumProperty<>("stravaheatmap.sport", Sport.class, Sport.ALL);
     static final EnumProperty<Color> COLOR = new EnumProperty<>("stravaheatmap.color", Color.class, Color.HOT);
-    /** Expiry of the current cookies in milliseconds, 0 if unknown */
-    static final LongProperty EXPIRES = new LongProperty("stravaheatmap.expires", 0L);
 
     private final JosmComboBox<Sport> sport = new JosmComboBox<>(Sport.values());
     private final JosmComboBox<Color> color = new JosmComboBox<>(Color.values());
 
     StravaHeatmapDialog() {
         super(MainApplication.getMainFrame(), tr("Strava Heatmap"),
-                tr("Sign in with browser"), tr("Paste cookies"), tr("Cancel"));
-        setButtonIcons("stravaheatmap", "paste", "cancel");
+                tr("Add layer"), tr("Cancel"));
+        setButtonIcons("stravaheatmap", "cancel");
         setToolTipTexts(
-                tr("Open Strava in a browser window. The window closes when you are signed in."),
-                tr("Enter cookies copied from any browser"),
+                tr("Opens a browser window if a Strava login is needed. The window closes when you are signed in."),
                 null);
         sport.setSelectedItem(SPORT.get());
         color.setSelectedItem(COLOR.get());
@@ -53,15 +48,14 @@ class StravaHeatmapDialog extends ExtendedDialog {
         panel.add(sport, GBC.eol().fill(GBC.HORIZONTAL).insets(0, 0, 0, 5));
         panel.add(new JLabel(tr("Color:")), GBC.std().insets(0, 0, 10, 5));
         panel.add(color, GBC.eol().fill(GBC.HORIZONTAL).insets(0, 0, 0, 5));
-        panel.add(new JLabel("<html>" + tr("All Strava Heatmap layers and imagery entries get the new login.")
-                + "<br>" + expiryText() + "</html>"), GBC.eol().insets(0, 5, 0, 0));
+        panel.add(new JLabel(expiryText()), GBC.eol().insets(0, 5, 0, 0));
         setContent(panel);
-        setDefaultButton(SIGN_IN);
-        setCancelButton(3);
+        setDefaultButton(ADD);
+        setCancelButton(2);
     }
 
     private static String expiryText() {
-        long millis = EXPIRES.get();
+        long millis = HeatmapAuth.EXPIRES.get();
         if (millis == 0) {
             return "";
         }

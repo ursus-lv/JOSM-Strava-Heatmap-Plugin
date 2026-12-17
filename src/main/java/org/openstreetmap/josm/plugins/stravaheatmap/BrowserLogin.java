@@ -9,6 +9,7 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import org.openstreetmap.josm.tools.Logging;
 
@@ -24,7 +26,7 @@ import jakarta.json.JsonObject;
 import jakarta.json.JsonObjectBuilder;
 
 /**
- * Opens Strava in a browser window, waits until the user is logged in and reads the heatmap cookies.
+ * Opens Strava in a separate browser window, waits until the user is logged in and reads the heatmap cookies.
  * <p>
  * Unlike OpenStreetMap, Strava can't hand the heatmap access to JOSM with OAuth, and cookies of the user's normal
  * browser can't be read by other programs. So the window uses a browser profile of its own. The profile is kept:
@@ -38,6 +40,9 @@ class BrowserLogin {
                 "https://www.strava.com/login?redirect=%2Fmaps%2Fglobal-heatmap", "strava.com");
     }
 
+    /** Cookie with the Strava login, only used to keep the user signed in inside the separate profile */
+    private static final String SESSION_COOKIE = "_strava4_session";
+    private static final Duration SESSION_LIFETIME = Duration.ofDays(365);
     private static final Duration START_TIMEOUT = Duration.ofSeconds(30);
     private static final Duration LOGIN_TIMEOUT = Duration.ofMinutes(10);
     /** Time for the heatmap page to set the cookies, before the login page is opened */
@@ -83,6 +88,7 @@ class BrowserLogin {
             try {
                 return waitForCookies(devTools);
             } finally {
+                keepLogin(devTools);
                 closeBrowser(devTools);
             }
         } finally {
@@ -192,6 +198,42 @@ class BrowserLogin {
                         .add("domain", cookie.getString("domain"))
                         .add("path", cookie.getString("path")));
             }
+        }
+    }
+
+    /**
+     * Strava's login cookie is deleted when the browser closes. Gives it an expiry date,
+     * so that the user is still signed in when the window is opened the next time.
+     */
+    private void keepLogin(DevTools devTools) {
+        if (devTools.isClosed()) {
+            return;
+        }
+        try {
+            List<JsonObject> cookies = allCookies(devTools);
+            // Names only, the values are secret
+            Logging.info("Strava Heatmap: cookies in the browser: {0}",
+                    cookies.stream().map(c -> c.getString("name")).sorted().collect(Collectors.joining(", ")));
+            for (JsonObject cookie : cookies) {
+                if (SESSION_COOKIE.equals(cookie.getString("name")) && cookie.getBoolean("session", false)) {
+                    JsonObjectBuilder copy = Json.createObjectBuilder()
+                            .add("name", SESSION_COOKIE)
+                            .add("value", cookie.getString("value"))
+                            .add("domain", cookie.getString("domain"))
+                            .add("path", cookie.getString("path"))
+                            .add("secure", cookie.getBoolean("secure"))
+                            .add("httpOnly", cookie.getBoolean("httpOnly"))
+                            .add("expires", Instant.now().plus(SESSION_LIFETIME).getEpochSecond());
+                    if (cookie.containsKey("sameSite")) {
+                        copy.add("sameSite", cookie.getString("sameSite"));
+                    }
+                    devTools.call(null, "Storage.setCookies", Json.createObjectBuilder()
+                            .add("cookies", Json.createArrayBuilder().add(copy)));
+                }
+            }
+        } catch (IOException e) {
+            // The user has to sign in again the next time
+            Logging.warn(e);
         }
     }
 

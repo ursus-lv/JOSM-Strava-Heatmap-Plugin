@@ -53,6 +53,8 @@ public final class HeatmapLink {
     }
 
     private static final String TILES = "https://content-a.strava.com/identified/globalheat/";
+    /** A tile in Berlin, where data is certain to exist, used to check cookies */
+    static final String SAMPLE_TILE = TILES + "all/hot/12/2200/1343.png";
     private static final Pattern HEATMAP =
             Pattern.compile("https://content-[^/]+\\.strava\\.com/identified/globalheat/");
     private static final Pattern COOKIE_HEADER =
@@ -81,16 +83,6 @@ public final class HeatmapLink {
      */
     public static String build(Sport sport, Color color, HeatmapCookies cookies) {
         return withCookies("tms[3,15]:" + TILES + key(sport) + '/' + key(color) + "/{zoom}/{x}/{y}.png", cookies);
-    }
-
-    /**
-     * Returns the address of a single tile, used to check cookies.
-     * @param sport sport
-     * @param color color
-     * @return tile address
-     */
-    static String sampleTile(Sport sport, Color color) {
-        return TILES + key(sport) + '/' + key(color) + "/12/2200/1343.png";
     }
 
     /**

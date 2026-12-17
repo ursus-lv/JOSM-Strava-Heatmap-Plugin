@@ -17,5 +17,6 @@ public class StravaHeatmapPlugin extends Plugin {
     public StravaHeatmapPlugin(PluginInformation info) {
         super(info);
         MainMenu.add(MainApplication.getMenu().imageryMenu, new StravaHeatmapAction());
+        MainApplication.getLayerManager().addLayerChangeListener(new HeatmapLayerListener());
     }
 }
