@@ -63,6 +63,15 @@ if no browser is found.
 `runJosm` keeps its data, including the browser profile, in `build/.josm`. `./gradlew clean` deletes it, so you have to
 sign in again after that.
 
+GitHub Actions builds and tests every push. The jar of each run is available as artifact on its page under **Actions**.
+
+To release a version, push an annotated tag. The workflow then creates a GitHub release with the jar:
+
+```
+git tag -a v1.0.0 -m "First release"
+git push origin v1.0.0
+```
+
 To install a local build, copy `build/dist/stravaheatmap.jar` to the `plugins` folder of the JOSM user data directory and
 enable **stravaheatmap** in the plugin preferences.
 

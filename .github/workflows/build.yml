@@ -1,0 +1,60 @@
+# Builds and tests the plugin for every push and pull request.
+# For a tag like v1.2.3, it also creates a GitHub release with the plugin jar.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The plugin version is computed from the git history and tags
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # The tests start Chrome without window, it is installed on the runner
+      - run: ./gradlew build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: stravaheatmap
+          path: build/dist/stravaheatmap.jar
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-reports
+          path: build/reports/tests
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: stravaheatmap
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" stravaheatmap.jar --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes
