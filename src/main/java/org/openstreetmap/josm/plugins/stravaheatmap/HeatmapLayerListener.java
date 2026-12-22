@@ -1,9 +1,10 @@
 // License: GPL. For details, see LICENSE file.
 package org.openstreetmap.josm.plugins.stravaheatmap;
 
-import java.io.IOException;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import javax.swing.SwingUtilities;
 
 import org.openstreetmap.josm.gui.MainApplication;
 import org.openstreetmap.josm.gui.layer.ImageryLayer;
@@ -11,11 +12,10 @@ import org.openstreetmap.josm.gui.layer.LayerManager.LayerAddEvent;
 import org.openstreetmap.josm.gui.layer.LayerManager.LayerChangeListener;
 import org.openstreetmap.josm.gui.layer.LayerManager.LayerOrderChangeEvent;
 import org.openstreetmap.josm.gui.layer.LayerManager.LayerRemoveEvent;
-import org.openstreetmap.josm.tools.Logging;
 
 /**
- * Checks heatmap layers which are added without the plugin's dialog, e.g. from the imagery menu,
- * and renews the login if Strava refuses it.
+ * Applies the error setting to heatmap layers. Checks heatmap layers which are added without the plugin's dialog,
+ * e.g. from the imagery menu, and renews the login if it expired.
  */
 class HeatmapLayerListener implements LayerChangeListener {
 
@@ -24,26 +24,33 @@ class HeatmapLayerListener implements LayerChangeListener {
 
     @Override
     public void layerAdded(LayerAddEvent e) {
-        if (HeatmapLayers.isUpdating() || !(e.getAddedLayer() instanceof ImageryLayer)) {
+        if (!(e.getAddedLayer() instanceof ImageryLayer)) {
             return;
         }
-        String url = ((ImageryLayer) e.getAddedLayer()).getInfo().getExtendedUrl();
-        if (HeatmapLink.isHeatmap(url) && busy.compareAndSet(false, true)) {
-            MainApplication.worker.submit(() -> check(url));
+        ImageryLayer layer = (ImageryLayer) e.getAddedLayer();
+        String url = layer.getInfo().getExtendedUrl();
+        if (!HeatmapLink.isHeatmap(url)) {
+            return;
         }
-    }
-
-    private void check(String url) {
-        try {
-            Optional<HeatmapCookies> cookies = HeatmapCookies.parse(url);
-            if (cookies.isEmpty() || !HeatmapAuth.isAccepted(cookies.get())) {
-                new HeatmapTask(null, null).run();
+        HeatmapLayers.applyErrorSetting(layer);
+        if (HeatmapLayers.isUpdating()) {
+            return;
+        }
+        Optional<HeatmapCookies> stored = HeatmapAuth.load();
+        if (stored.isPresent() && HeatmapAuth.isValidByTime(stored.get()).orElse(false)) {
+            // No network access needed. The layer may still have older cookies, e.g. from the imagery menu.
+            if (!HeatmapCookies.parse(url).map(HeatmapCookies::toHeader).equals(Optional.of(stored.get().toHeader()))) {
+                // Not while JOSM is still adding the layer
+                SwingUtilities.invokeLater(() -> HeatmapLayers.renew(stored.get()));
             }
-        } catch (IOException e) {
-            // No connection: a new login would not help
-            Logging.warn(e);
-        } finally {
-            busy.set(false);
+        } else if (busy.compareAndSet(false, true)) {
+            MainApplication.worker.submit(() -> {
+                try {
+                    new HeatmapTask(null, null).run();
+                } finally {
+                    busy.set(false);
+                }
+            });
         }
     }
 

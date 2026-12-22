@@ -9,7 +9,8 @@ It replaces the manual steps of the
 ## Usage
 
 1. Open **Imagery → Strava Heatmap...** and select activities and color.
-2. Press **Add layer**. The plugin checks with one tile if the stored login still works. If it does, the layer is added.
+2. Press **Add layer**. If the stored login hasn't expired yet, the layer is added at once. Strava's cookies contain
+   their expiry time, so no request is needed for this.
 3. Otherwise a browser window opens with the Strava login. It has its own storage, separate from your normal browser, so
    the first time you have to sign in here, also to Google if you use it for Strava. When you are signed in, the window
    closes by itself and the layer is added.
@@ -18,6 +19,10 @@ Strava's heatmap cookies expire after about a day. To renew them, just add a hea
 above, or with its entry in the **Imagery** menu. While the browser window is still signed in, it closes after a few
 seconds without asking for a password. All heatmap entries in the imagery preferences and all open heatmap layers are
 updated, also those made with the script.
+
+Strava has no tiles where nobody was active, for example on land for water sports. JOSM would show an error for each
+of these tiles. **Hide "no tile" errors** in the dialog, selected by default, prevents that. It also hides other errors,
+e.g. when the login expired. Unselect it, or select **Show errors** in the layer's context menu, to see them.
 
 ### Browsers
 

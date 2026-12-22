@@ -40,9 +40,8 @@ class HeatmapTask extends PleaseWaitRunnable {
     @Override
     protected void realRun() {
         try {
-            progressMonitor.indeterminateSubTask(tr("Checking access to the heatmap..."));
             Optional<HeatmapCookies> stored = HeatmapAuth.load();
-            if (stored.isPresent() && HeatmapAuth.isAccepted(stored.get())) {
+            if (stored.isPresent() && isWorking(stored.get())) {
                 Logging.info("Strava Heatmap: the stored login still works");
                 cookies = stored.get();
                 return;
@@ -69,6 +68,16 @@ class HeatmapTask extends PleaseWaitRunnable {
             Logging.error(e);
             error = e.getLocalizedMessage();
         }
+    }
+
+    /** Requests a tile only if the expiry time is unknown, e.g. for cookies from a link made with the userscript */
+    private boolean isWorking(HeatmapCookies stored) throws IOException {
+        Optional<Boolean> byTime = HeatmapAuth.isValidByTime(stored);
+        if (byTime.isPresent()) {
+            return byTime.get();
+        }
+        progressMonitor.indeterminateSubTask(tr("Checking access to the heatmap..."));
+        return HeatmapAuth.isAccepted(stored);
     }
 
     private static BrowserLogin createLogin() throws IOException {

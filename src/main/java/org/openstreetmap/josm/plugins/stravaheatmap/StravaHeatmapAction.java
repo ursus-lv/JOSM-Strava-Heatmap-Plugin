@@ -28,6 +28,7 @@ public class StravaHeatmapAction extends JosmAction {
         dialog.showDialog();
         if (dialog.getValue() == StravaHeatmapDialog.ADD) {
             dialog.saveSelection();
+            HeatmapLayers.applyErrorSetting();
             MainApplication.worker.submit(new HeatmapTask(StravaHeatmapDialog.SPORT.get(), StravaHeatmapDialog.COLOR.get()));
         }
     }

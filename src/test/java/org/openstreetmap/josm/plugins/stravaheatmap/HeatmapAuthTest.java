@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.time.Instant;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,12 +56,25 @@ class HeatmapAuthTest {
     void testStoreAndLoad() {
         assertTrue(HeatmapAuth.load().isEmpty());
         HeatmapAuth.store(cookies(HeatmapCookiesTest.HEADER + ";_strava_CloudFront-Expires=1700000000000"));
-        assertEquals(HeatmapCookiesTest.HEADER, HeatmapAuth.load().orElseThrow().toHeader());
+        HeatmapCookies loaded = HeatmapAuth.load().orElseThrow();
+        assertEquals(HeatmapCookiesTest.HEADER, loaded.toHeader());
+        assertEquals(Instant.ofEpochMilli(1700000000000L), loaded.getExpires().orElseThrow());
         assertEquals(1700000000000L, HeatmapAuth.EXPIRES.get());
 
         HeatmapAuth.store(cookies(OTHER_HEADER));
         assertEquals(OTHER_HEADER, HeatmapAuth.load().orElseThrow().toHeader());
         assertEquals(0, HeatmapAuth.EXPIRES.get());
+    }
+
+    @Test
+    void testIsValidByTime() {
+        String expires = ";_strava_CloudFront-Expires=";
+        long now = System.currentTimeMillis();
+        assertEquals(Optional.of(true), HeatmapAuth.isValidByTime(cookies(HeatmapCookiesTest.HEADER + expires + (now + 3_600_000))));
+        // Renewed a few minutes early
+        assertEquals(Optional.of(false), HeatmapAuth.isValidByTime(cookies(HeatmapCookiesTest.HEADER + expires + (now + 60_000))));
+        assertEquals(Optional.of(false), HeatmapAuth.isValidByTime(cookies(HeatmapCookiesTest.HEADER + expires + (now - 60_000))));
+        assertEquals(Optional.empty(), HeatmapAuth.isValidByTime(cookies(HeatmapCookiesTest.HEADER)));
     }
 
     @Test

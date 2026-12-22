@@ -3,6 +3,7 @@ package org.openstreetmap.josm.plugins.stravaheatmap;
 
 import java.io.IOException;
 import java.net.URI;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
@@ -13,7 +14,8 @@ import org.openstreetmap.josm.data.preferences.StringProperty;
 import org.openstreetmap.josm.tools.HttpClient;
 
 /**
- * Stores the heatmap cookies between logins, and checks if Strava still accepts them.
+ * Stores the heatmap cookies between logins, and determines if they still work: by their expiry time if known,
+ * or else by requesting a tile.
  */
 final class HeatmapAuth {
 
@@ -22,13 +24,17 @@ final class HeatmapAuth {
     private static final StringProperty COOKIES = new StringProperty("stravaheatmap.cookies", "");
 
     private static final int HTTP_OK = 200;
+    /** Renew a bit early, so that the tiles of a layer don't stop loading right after adding it */
+    private static final Duration EXPIRY_MARGIN = Duration.ofMinutes(5);
 
     private HeatmapAuth() {
         // Hide default constructor
     }
 
     static void store(HeatmapCookies cookies) {
-        COOKIES.put(cookies.toHeader());
+        // With the expiry, so that load() returns it
+        COOKIES.put(cookies.toHeader() + cookies.getExpires()
+                .map(e -> ";" + HeatmapCookies.EXPIRES + "=" + e.toEpochMilli()).orElse(""));
         EXPIRES.put(cookies.getExpires().map(Instant::toEpochMilli).orElse(0L));
     }
 
@@ -43,6 +49,15 @@ final class HeatmapAuth {
         }
         return ImageryLayerInfo.instance.getLayers().stream().map(ImageryInfo::getExtendedUrl)
                 .filter(HeatmapLink::isHeatmap).map(HeatmapCookies::parse).flatMap(Optional::stream).findFirst();
+    }
+
+    /**
+     * Determines from the expiry time if cookies work, without network access.
+     * @param cookies cookies to check
+     * @return {@code true} if they don't expire soon, {@code false} if they do, empty if the expiry time is unknown
+     */
+    static Optional<Boolean> isValidByTime(HeatmapCookies cookies) {
+        return cookies.getExpires().map(expires -> Instant.now().plus(EXPIRY_MARGIN).isBefore(expires));
     }
 
     /**

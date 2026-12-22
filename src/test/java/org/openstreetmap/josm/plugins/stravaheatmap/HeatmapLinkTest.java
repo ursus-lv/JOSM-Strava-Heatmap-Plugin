@@ -3,6 +3,7 @@ package org.openstreetmap.josm.plugins.stravaheatmap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -71,6 +72,8 @@ class HeatmapLinkTest {
         assertEquals(2, ImageryLayerInfo.instance.getLayers().size());
         assertTrue(old.getExtendedUrl().endsWith("{header(cookie," + HeatmapCookiesTest.HEADER + ")}"));
         assertEquals(14, old.getMaxZoom());
+        assertTrue(old.getIcon().startsWith("data:image/svg+xml;base64,"));
+        assertNull(osm.getIcon());
         assertEquals("tms:https://tile.openstreetmap.org/{zoom}/{x}/{y}.png", osm.getExtendedUrl());
 
         // Another heatmap gets an entry of its own, only once

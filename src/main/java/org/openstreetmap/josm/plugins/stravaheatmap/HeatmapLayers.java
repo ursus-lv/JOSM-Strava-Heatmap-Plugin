@@ -1,7 +1,10 @@
 // License: GPL. For details, see LICENSE file.
 package org.openstreetmap.josm.plugins.stravaheatmap;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 
 import org.openstreetmap.josm.data.imagery.ImageryInfo;
@@ -12,6 +15,7 @@ import org.openstreetmap.josm.gui.layer.ImageryLayer;
 import org.openstreetmap.josm.gui.layer.MainLayerManager;
 import org.openstreetmap.josm.plugins.stravaheatmap.HeatmapLink.Color;
 import org.openstreetmap.josm.plugins.stravaheatmap.HeatmapLink.Sport;
+import org.openstreetmap.josm.tools.Logging;
 
 /**
  * Keeps the heatmap entries of the imagery preferences and the open heatmap layers up to date.
@@ -20,9 +24,26 @@ final class HeatmapLayers {
 
     /** {@code true} while this class adds layers, only used in the event dispatch thread */
     private static boolean updating;
+    /** Icon of the layers, as data URL, so that it is shown also when the plugin is not loaded */
+    private static String icon;
 
     private HeatmapLayers() {
         // Hide default constructor
+    }
+
+    /**
+     * Shows or hides tile errors in open heatmap layers, as selected in the dialog.
+     * Strava answers with HTTP 404 where nobody was active, e.g. on land for water sports,
+     * and JOSM would show an error for each of these tiles.
+     */
+    static void applyErrorSetting() {
+        MainApplication.getLayerManager().getLayersOfType(ImageryLayer.class).forEach(HeatmapLayers::applyErrorSetting);
+    }
+
+    static void applyErrorSetting(ImageryLayer layer) {
+        if (layer instanceof AbstractTileSourceLayer<?> tileLayer && HeatmapLink.isHeatmap(layer.getInfo().getExtendedUrl())) {
+            tileLayer.getDisplaySettings().setShowErrors(!StravaHeatmapDialog.HIDE_ERRORS.get());
+        }
     }
 
     static boolean isUpdating() {
@@ -72,8 +93,21 @@ final class HeatmapLayers {
         for (ImageryInfo info : ImageryLayerInfo.instance.getLayers()) {
             if (HeatmapLink.isHeatmap(info.getExtendedUrl())) {
                 info.setExtendedUrl(HeatmapLink.withCookies(info.getExtendedUrl(), cookies));
+                info.setIcon(getIcon());
             }
         }
+    }
+
+    static String getIcon() {
+        if (icon == null) {
+            try (InputStream in = HeatmapLayers.class.getResourceAsStream("/images/stravaheatmap.svg")) {
+                icon = "data:image/svg+xml;base64," + Base64.getEncoder().encodeToString(in.readAllBytes());
+            } catch (IOException | NullPointerException e) {
+                Logging.warn(e);
+                return null;
+            }
+        }
+        return icon;
     }
 
     /**
@@ -89,6 +123,7 @@ final class HeatmapLayers {
         ImageryInfo result = ImageryLayerInfo.instance.getLayers().stream()
                 .filter(info -> isSameTiles(info, wanted)).findFirst().orElse(wanted);
         if (result == wanted) {
+            result.setIcon(getIcon());
             ImageryLayerInfo.instance.add(result);
         }
         ImageryLayerInfo.instance.save();
@@ -111,6 +146,7 @@ final class HeatmapLayers {
                 continue;
             }
             info.setExtendedUrl(HeatmapLink.withCookies(url, cookies));
+            info.setIcon(getIcon());
             ImageryLayer replacement = ImageryLayer.create(info);
             manager.addLayer(replacement, false);
             replacement.setName(old.getName());
