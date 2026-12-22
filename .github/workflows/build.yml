@@ -34,7 +34,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: stravaheatmap
-          path: build/dist/stravaheatmap.jar
+          path: build/dist/JOSM.Strava.Heatmap.jar
 
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -57,4 +57,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" stravaheatmap.jar --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes
+        run: gh release create "$TAG" "JOSM.Strava.Heatmap.jar" --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes

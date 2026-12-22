@@ -44,7 +44,7 @@ tasks.compileJava_testedJosm {
 }
 
 josm {
-    pluginName = "stravaheatmap"
+    pluginName = "JOSM.Strava.Heatmap"
     debugPort = 3627
     // Another JOSM version can be tested with: ./gradlew test -PjosmVersion=19545
     josmCompileVersion = providers.gradleProperty("josmVersion").getOrElse("19700")

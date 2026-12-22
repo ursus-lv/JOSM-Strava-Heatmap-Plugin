@@ -57,7 +57,7 @@ tms[3,15]:https://content-a.strava.com/identified/globalheat/all/hot/{zoom}/{x}/
 Needs JDK 21. The version number comes from git tags.
 
 ```
-./gradlew build      # compile, test, create build/dist/stravaheatmap.jar
+./gradlew build      # compile, test, create build/dist/JOSM.Strava.Heatmap.jar
 ./gradlew runJosm    # start a separate JOSM with the plugin
 ./gradlew debugJosm  # the same, with debugger port 3627
 ```
@@ -77,8 +77,8 @@ git tag -a v1.0.0 -m "First release"
 git push origin v1.0.0
 ```
 
-To install a local build, copy `build/dist/stravaheatmap.jar` to the `plugins` folder of the JOSM user data directory and
-enable **stravaheatmap** in the plugin preferences.
+To install a local build, copy `build/dist/JOSM.Strava.Heatmap.jar` to the `plugins` folder of the JOSM user data directory and
+enable **JOSM.Strava.Heatmap** in the plugin preferences.
 
 ## License
 
